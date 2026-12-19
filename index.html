@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prediction Mile</title>
+<style>
+  :root { --bg: #f3f4f6; --card: #fff; --ink: #1c2230; --muted: #6b7280; --line: #e5e7eb;
+          --accent: #1f6feb; --go: #18864b; --stop: #c62828; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.4 system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--ink); }
+  header { position: sticky; top: 0; z-index: 1; background: var(--ink); color: #fff; }
+  header h1 { font-size: 1.1rem; margin: 0; padding: .7rem 1rem .1rem; }
+  nav { display: flex; overflow-x: auto; }
+  nav a { flex: 1; text-align: center; padding: .7rem .6rem; color: #c3cad6; text-decoration: none; white-space: nowrap; border-bottom: 3px solid transparent; }
+  nav a.active { color: #fff; border-color: var(--accent); }
+  main { max-width: 900px; margin: 0 auto; padding: 1rem .75rem 3rem; }
+  .card { background: var(--card); border-radius: 12px; padding: 1rem; margin-bottom: 1rem; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .card h3 { margin: 0 0 .5rem; font-size: 1rem; }
+  .scroll { overflow-x: auto; }
+  .muted { color: var(--muted); font-size: .9rem; }
+  .warn { color: var(--stop); }
+
+  input, select, button { font: inherit; min-height: 44px; padding: .4rem .6rem; border: 1px solid #c9ced6; border-radius: 8px; background: #fff; color: inherit; }
+  input[type=checkbox] { width: 22px; height: 22px; min-height: 0; accent-color: var(--accent); }
+  input[type=file] { border: 0; padding: .4rem 0; max-width: 100%; }
+  label { display: inline-flex; align-items: center; gap: .4rem; }
+  button { background: var(--accent); color: #fff; border: 0; font-weight: 600; cursor: pointer; touch-action: manipulation; }
+  button:disabled { opacity: .35; cursor: default; }
+  button.secondary { background: #e5e8ee; color: var(--ink); }
+  button.danger { background: var(--stop); }
+  button[data-del] { background: none; color: var(--muted); min-height: 0; padding: .3rem .5rem; }
+
+  .row { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+  .row > button { flex: 1; }
+  #addRunner { display: grid; gap: .6rem; grid-template-columns: 1fr 1fr; }
+  #addRunner [name=name] { grid-column: 1 / -1; }
+  @media (min-width: 700px) {
+    #addRunner { grid-template-columns: 2fr 1fr 1fr auto auto; }
+    #addRunner [name=name] { grid-column: auto; }
+  }
+
+  table { width: 100%; border-collapse: collapse; }
+  th { font-size: .75rem; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); font-weight: 600; }
+  th, td { padding: .4rem .3rem; border-bottom: 1px solid var(--line); text-align: left; }
+  tr:last-child td { border-bottom: 0; }
+  td input:not([type]), td select { width: 100%; min-width: 4.5em; }
+  tr.dq { opacity: .45; }
+
+  #clock { font: 700 3.2rem ui-monospace, Menlo, monospace; text-align: center; margin: .2rem 0 .8rem; }
+  #swRow { display: grid; grid-template-columns: 2fr 1fr; gap: .6rem; }
+  #swRow button { min-height: 88px; font-size: 1.8rem; border-radius: 14px; }
+  #swToggle { background: var(--go); }
+  #swToggle.running { background: var(--stop); }
+  #waveStarts > div { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding: .4rem 0; border-bottom: 1px solid var(--line); }
+  #waveStarts > div:last-child { border-bottom: 0; }
+  #waveStarts input { width: 6.5em; }
+  #finishBtn { width: 100%; font-size: 2rem; padding: 1.4rem; border-radius: 14px; background: var(--ink); margin-bottom: 1rem; }
+  #waveCount { width: 5em; }
+  #page-rules li { margin-bottom: .7rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Prediction Mile</h1>
+  <nav>
+    <a href="#rules">Rules</a><a href="#signup">Sign-up</a><a href="#waves">Waves</a><a href="#race">Race</a><a href="#results">Results</a><a href="#data">Data</a>
+  </nav>
+</header>
+
+<main>
+<section id="page-rules">
+  <div class="card">
+    <h3>Prediction Mile rules</h3>
+    <ol>
+      <li><b>Run blind.</b> Nobody runs knowing their time or pace. Hide your watch face (painter's tape, a buff, arm warmer, long sleeve, whatever), and turn off auto-lap, pace alerts and audio cues. No phones calling out splits. Nobody calls out times, and the finish clock stays hidden.</li>
+      <li><b>Predict before the start.</b> Sign up with your predicted finish time and whether you're time trialing (racing all out). Predictions are final once the race starts.</li>
+      <li><b>Waves.</b> Once everyone has signed up, runners are put into waves by predicted time. Your time counts from your wave's start, not the first gun.</li>
+      <li><b>Count your own laps.</b> Stopping early or running an extra lap is a DQ.</li>
+      <li><b>Finish chute.</b> Finish and go into the chute on the right side of the finish line. You'll be handed a numbered card with your finish order. Give it, with your name, to the volunteer at the end of the chute.</li>
+      <li><b>Silent timing.</b> Times are recorded silently in finish order, then matched to runners and predictions once everyone is done.</li>
+      <li><b>Fastest time trialers</b> are announced first, overall and by gender.</li>
+      <li><b>Closest prediction wins.</b> Ranked by seconds off your predicted time, over or under (no Price Is Right rules). Ties share the place.</li>
+    </ol>
+  </div>
+</section>
+
+<section id="page-signup">
+  <form id="addRunner" class="card">
+    <input name="name" placeholder="Name" required>
+    <select name="gender"><option value="">Gender</option><option>F</option><option>M</option><option>NB</option></select>
+    <input name="pred" placeholder="Prediction m:ss" inputmode="decimal" required>
+    <label><input name="tt" type="checkbox"> Time trial</label>
+    <button>Add</button>
+  </form>
+  <div class="card scroll"><table id="runners"></table></div>
+</section>
+
+<section id="page-waves">
+  <div class="card row">
+    <label>Waves <input id="waveCount" type="number" min="1" inputmode="numeric"></label>
+    <select id="waveOrder"><option value="slow">Slowest start first</option><option value="fast">Fastest start first</option></select>
+    <button id="assign">Assign waves</button>
+  </div>
+  <div id="waveList"></div>
+</section>
+
+<section id="page-race">
+  <div class="card">
+    <div id="clock"></div>
+    <div id="swRow">
+      <button id="swToggle">Start</button>
+      <button id="swReset" class="secondary">Reset</button>
+    </div>
+    <p><label><input type="checkbox" id="showClock"> Show clock (keep hidden from runners)</label></p>
+    <p class="muted">Keyboard: <b>Enter</b> = start / stop / reset, <b>Space</b> = record a finish.</p>
+    <div id="waveStarts"></div>
+  </div>
+  <button id="finishBtn" disabled>FINISH</button>
+  <div class="card scroll">
+    <div class="row" style="justify-content: space-between">
+      <span class="muted">Edit any time by hand (m:ss.s). Wave starts are subtracted automatically.</span>
+      <button id="addFinish" class="secondary" style="flex: 0">Add finish manually</button>
+    </div>
+    <table id="finishes"></table>
+  </div>
+</section>
+
+<section id="page-results"><div id="results"></div></section>
+
+<section id="page-data">
+  <div class="card">
+    <h3>Export</h3>
+    <div class="row"><button id="shareJson">Share backup (AirDrop / Quick Share)</button></div>
+    <p class="muted">Opens your phone's share sheet. On the receiving device, save the file, then use Import below.</p>
+    <div class="row"><button id="dlJson" class="secondary">Download JSON backup</button><button id="dlCsv" class="secondary">Download results CSV</button></div>
+  </div>
+  <div class="card">
+    <h3>Import</h3>
+    <p><label style="display: block">Replace everything with a JSON backup<br><input type="file" id="importJson" accept=".json,.txt,application/json,text/plain"></label></p>
+    <p><label style="display: block">Merge runners from a JSON backup (e.g. a second sign-up phone or laptop)<br><input type="file" id="mergeJson" accept=".json,.txt,application/json,text/plain"></label></p>
+  </div>
+  <div class="card">
+    <h3>Danger zone</h3>
+    <div class="row"><button id="reset" class="danger">Reset everything</button></div>
+  </div>
+</section>
+</main>
+
+<script>
+const KEY = 'prediction-mile';
+const GENDERS = ['', 'F', 'M', 'NB'];
+const fresh = () => ({ runners: [], finishes: [], offsets: {}, watch: { startedAt: null, elapsed: 0 }, waveCount: 1, waveOrder: 'slow' });
+let S = { ...fresh(), ...JSON.parse(localStorage.getItem(KEY) || '{}') };
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const byId = id => S.runners.find(r => r.id === id);
+
+// "m:ss.s" or "ss.s" -> seconds (tenths), null if blank/invalid
+function parseTime(s) {
+  const p = String(s).trim().split(':');
+  if (!p[0] && p.length === 1 || p.length > 2) return null;
+  const sec = p.length === 2 ? +p[0] * 60 + +p[1] : +p[0];
+  return Number.isFinite(sec) && sec >= 0 ? Math.round(sec * 10) / 10 : null;
+}
+function fmt(sec) {
+  if (sec == null) return '';
+  const neg = sec < 0, t = Math.round(Math.abs(sec) * 10) / 10, m = Math.floor(t / 60);
+  return (neg ? '-' : '') + m + ':' + (t - m * 60).toFixed(1).padStart(4, '0');
+}
+const sdiff = d => (d > 0 ? '+' : '') + d.toFixed(1) + 's';
+// sort by key, assign shared rank on ties (1,1,3)
+function rank(list, key, prop) {
+  list.sort((a, b) => key(a) - key(b));
+  list.forEach((r, i) => r[prop] = i && key(r) === key(list[i - 1]) ? list[i - 1][prop] : i + 1);
+  return list;
+}
+// split runners into n waves of near-equal size by prediction
+function assignWaves(runners, n, order) {
+  const list = [...runners].sort((a, b) => order === 'slow' ? b.pred - a.pred : a.pred - b.pred);
+  const size = Math.ceil(list.length / n);
+  list.forEach((r, i) => r.wave = Math.floor(i / size) + 1);
+}
+// stopwatch: elapsed ms banked from previous runs + current run
+const running = () => S.watch.startedAt != null;
+const clockNow = () => Math.round((S.watch.elapsed + (running() ? Date.now() - S.watch.startedAt : 0)) / 100) / 10;
+function net(f, r) {
+  if (!r || f.clock == null) return null;
+  return Math.round((f.clock - (S.offsets[r.wave] || 0)) * 10) / 10;
+}
+const nextPlace = () => Math.max(0, ...S.finishes.map(f => f.place)) + 1;
+const waveNums = () => Array.from({ length: S.waveCount }, (_, i) => i + 1);
+
+function computeResults() {
+  const rows = [];
+  for (const f of S.finishes) {
+    const r = byId(f.runnerId), t = net(f, r);
+    if (r && t != null && !f.dq)
+      rows.push({ ...r, place: f.place, time: t, diff: (Math.round(t * 10) - Math.round(r.pred * 10)) / 10 });
+  }
+  const pred = rank(rows.slice(), r => Math.abs(r.diff), 'predRank');
+  const tt = rank(rows.filter(r => r.tt), r => r.time, 'ttRank');
+  const byG = {};
+  for (const g of GENDERS.filter(Boolean)) {
+    const l = tt.filter(r => r.gender === g);
+    if (l.length) byG[g] = rank(l, r => r.time, 'gRank');
+  }
+  return { rows, pred, tt, byG };
+}
+
+function save() {
+  localStorage.setItem(KEY, JSON.stringify(S));
+  setTimeout(render); // after focus moves (Tab), so render() can restore it
+}
+
+function render() {
+  const a = document.activeElement;
+  const focusKey = a?.dataset?.f && [a.closest('[id]')?.id, a.closest('[data-id]')?.dataset.id, a.dataset.f];
+
+  // sign-up
+  $('runners').innerHTML = `<tr><th>Name (${S.runners.length})</th><th>Gender</th><th>Prediction</th><th>Time trial</th><th></th></tr>` +
+    S.runners.map(r => `<tr data-id="${esc(r.id)}">
+      <td><input data-f="name" value="${esc(r.name)}"></td>
+      <td><select data-f="gender">${GENDERS.map(g => `<option ${g === r.gender ? 'selected' : ''}>${g}</option>`).join('')}</select></td>
+      <td><input data-f="pred" value="${fmt(r.pred)}"></td>
+      <td><input data-f="tt" type="checkbox" ${r.tt ? 'checked' : ''}></td>
+      <td><button data-del>✕</button></td></tr>`).join('');
+
+  // waves
+  $('waveCount').value = S.waveCount;
+  $('waveOrder').value = S.waveOrder;
+  const unassigned = S.runners.filter(r => !(r.wave >= 1 && r.wave <= S.waveCount));
+  $('waveList').innerHTML =
+    (unassigned.length ? `<p class="card warn">Not in a wave yet: ${unassigned.map(r => esc(r.name)).join(', ')}. Click Assign waves.</p>` : '') +
+    waveNums().map(w => {
+      const l = S.runners.filter(r => r.wave === w).sort((a, b) => a.pred - b.pred);
+      return `<div class="card scroll"><h3>Wave ${w} (${l.length})</h3><table><tr><th>Name</th><th>Prediction</th><th>Time trial</th></tr>` +
+        l.map(r => `<tr><td>${esc(r.name)}</td><td>${fmt(r.pred)}</td><td>${r.tt ? 'yes' : ''}</td></tr>`).join('') + '</table></div>';
+    }).join('');
+
+  // race
+  $('swToggle').textContent = running() ? 'Stop' : S.watch.elapsed ? 'Resume' : 'Start';
+  $('swToggle').classList.toggle('running', running());
+  $('waveStarts').innerHTML = waveNums().map(w => `<div data-id="${w}">Wave ${w}: ` +
+    (w === 1 ? 'starts with Start' : `<button data-go ${running() ? '' : 'disabled'}>Go wave ${w}</button>`) +
+    ` &nbsp;started at <input data-f="off" value="${fmt(S.offsets[w])}" placeholder="m:ss.s" ${w === 1 ? 'disabled' : ''}></div>`).join('');
+  $('finishBtn').disabled = !running();
+  $('finishBtn').textContent = `FINISH → card #${nextPlace()}`;
+
+  const assigned = new Set(S.finishes.map(f => f.runnerId));
+  const sorted = [...S.runners].sort((a, b) => a.name.localeCompare(b.name));
+  $('finishes').innerHTML = '<tr><th>Card #</th><th>Clock</th><th>Runner</th><th>Net time</th><th>DQ</th><th></th></tr>' +
+    S.finishes.map(f => {
+      const opts = sorted.filter(x => x.id === f.runnerId || !assigned.has(x.id))
+        .map(x => `<option value="${esc(x.id)}" ${x.id === f.runnerId ? 'selected' : ''}>${esc(x.name)} (W${x.wave ?? '?'})</option>`).join('');
+      return `<tr data-id="${f.place}" class="${f.dq ? 'dq' : ''}"><td>${f.place}</td>
+        <td><input data-f="clock" value="${fmt(f.clock)}" placeholder="m:ss.s"></td>
+        <td><select data-f="runnerId"><option value="">—</option>${opts}</select></td>
+        <td>${fmt(net(f, byId(f.runnerId)))}</td>
+        <td><input data-f="dq" type="checkbox" ${f.dq ? 'checked' : ''}></td>
+        <td><button data-del>✕</button></td></tr>`;
+    }).join('');
+
+  // results
+  const R = computeResults();
+  const tbl = (title, rows, cols) => `<div class="card scroll"><h3>${title}</h3><table><tr>${cols.map(([h]) => `<th>${h}</th>`).join('')}</tr>` +
+    rows.map(r => `<tr>${cols.map(([, f]) => `<td>${esc(f(r))}</td>`).join('')}</tr>`).join('') + '</table></div>';
+  const ttCols = p => [['#', r => r[p]], ['Name', r => r.name], ['Gender', r => r.gender], ['Time', r => fmt(r.time)]];
+  $('results').innerHTML =
+    tbl('Fastest time trialers: overall', R.tt, ttCols('ttRank')) +
+    Object.entries(R.byG).map(([g, l]) => tbl(`Fastest time trialers: ${g}`, l, ttCols('gRank'))).join('') +
+    tbl('Closest predictions (+ = slower than predicted)', R.pred, [['#', r => r.predRank], ['Name', r => r.name], ['Predicted', r => fmt(r.pred)], ['Actual', r => fmt(r.time)], ['Off by', r => sdiff(r.diff)]]);
+
+  if (focusKey) {
+    const el = document.querySelector(`#${focusKey[0]} [data-id="${CSS.escape(focusKey[1] ?? '')}"] [data-f="${focusKey[2]}"]`);
+    el?.focus(); el?.select?.();
+  }
+}
+
+// --- pages ---
+function showPage() {
+  const p = location.hash.slice(1) || 'rules';
+  document.querySelectorAll('main > section').forEach(s => s.hidden = s.id !== 'page-' + p);
+  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('active', a.hash === '#' + p));
+}
+addEventListener('hashchange', showPage);
+
+// --- sign-up ---
+$('addRunner').onsubmit = e => {
+  e.preventDefault();
+  const v = Object.fromEntries(new FormData(e.target));
+  const pred = parseTime(v.pred);
+  if (pred == null) return alert('Prediction must look like 6:30 or 6:30.5');
+  S.runners.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    name: v.name.trim(), gender: v.gender, pred, tt: !!v.tt });
+  e.target.reset();
+  e.target.elements.name.focus();
+  save();
+};
+$('runners').onchange = e => {
+  const el = e.target, r = byId(el.closest('[data-id]').dataset.id), f = el.dataset.f;
+  if (f === 'pred') {
+    const t = parseTime(el.value);
+    if (t == null) { alert('Prediction must look like 6:30'); return render(); }
+    r.pred = t;
+  } else if (f === 'tt') r.tt = el.checked;
+  else r[f] = el.value.trim();
+  save();
+};
+$('runners').onclick = e => {
+  if (!e.target.matches('[data-del]')) return;
+  const id = e.target.closest('[data-id]').dataset.id;
+  if (!confirm(`Remove ${byId(id).name}?`)) return;
+  S.runners = S.runners.filter(r => r.id !== id);
+  S.finishes.forEach(f => { if (f.runnerId === id) f.runnerId = ''; });
+  save();
+};
+
+// --- waves ---
+$('assign').onclick = () => {
+  if (S.finishes.length && !confirm('Finishes are already recorded. Reassigning waves changes their net times. Continue?')) return;
+  S.waveCount = Math.max(1, parseInt($('waveCount').value) || 1);
+  S.waveOrder = $('waveOrder').value;
+  assignWaves(S.runners, S.waveCount, S.waveOrder);
+  save();
+};
+
+// --- race ---
+$('swToggle').onclick = () => {
+  if (running()) S.watch = { startedAt: null, elapsed: clockNow() * 1000 };
+  else {
+    if (!S.watch.elapsed) S.offsets[1] = 0;
+    S.watch.startedAt = Date.now();
+  }
+  save();
+};
+$('swReset').onclick = () => {
+  if (running() && !confirm('Clock is running. Reset it to 0:00.0?')) return;
+  if (S.finishes.length) alert('Recorded finishes are kept; new finishes continue the card numbers.');
+  S.watch = { startedAt: null, elapsed: 0 };
+  S.offsets = {};
+  save();
+};
+$('waveStarts').onclick = e => {
+  if (!e.target.matches('[data-go]')) return;
+  const w = e.target.closest('[data-id]').dataset.id;
+  if (S.offsets[w] != null && !confirm(`Wave ${w} already started. Mark it as starting now instead?`)) return;
+  S.offsets[w] = clockNow();
+  save();
+};
+$('waveStarts').onchange = e => {
+  const w = e.target.closest('[data-id]').dataset.id, t = parseTime(e.target.value);
+  if (t == null && e.target.value.trim()) { alert('Use m:ss.s'); return render(); }
+  S.offsets[w] = t;
+  save();
+};
+$('finishBtn').onclick = () => {
+  S.finishes.push({ place: nextPlace(), clock: clockNow(), runnerId: '', dq: false });
+  save();
+};
+$('addFinish').onclick = () => { S.finishes.push({ place: nextPlace(), clock: null, runnerId: '', dq: false }); save(); };
+$('finishes').onchange = e => {
+  const el = e.target, f = S.finishes.find(x => String(x.place) === el.closest('[data-id]').dataset.id);
+  if (el.dataset.f === 'clock') {
+    const t = parseTime(el.value);
+    if (t == null && el.value.trim()) { alert('Use m:ss.s'); return render(); }
+    f.clock = t;
+  } else if (el.dataset.f === 'dq') f.dq = el.checked;
+  else f.runnerId = el.value;
+  save();
+};
+$('finishes').onclick = e => {
+  if (!e.target.matches('[data-del]')) return;
+  const place = +e.target.closest('[data-id]').dataset.id;
+  if (!confirm(`Delete card #${place}? Other card numbers stay the same.`)) return;
+  S.finishes = S.finishes.filter(f => f.place !== place);
+  save();
+};
+// keyboard on the Race page (ignored while typing in a field)
+const typing = el => el.matches('input:not([type=checkbox]), select, textarea');
+addEventListener('keydown', e => {
+  if (location.hash !== '#race' || typing(e.target)) return;
+  if (e.key === 'Enter') {
+    e.preventDefault(); // also stops Enter clicking a focused button
+    if (!e.repeat) (running() || !S.watch.elapsed ? $('swToggle') : $('swReset')).click();
+  } else if (e.code === 'Space') {
+    e.preventDefault(); // no page scroll; held key doesn't spam finishes
+    if (!e.repeat && running()) $('finishBtn').click();
+  }
+});
+// buttons fire on Space keyup, so block that too or a focused FINISH records twice
+addEventListener('keyup', e => {
+  if (location.hash === '#race' && e.code === 'Space' && !typing(e.target)) e.preventDefault();
+});
+setInterval(() => {
+  $('clock').textContent = $('showClock').checked ? fmt(clockNow()) : running() ? '● running' : '■ stopped';
+}, 100);
+
+// --- data ---
+function download(name, text, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.download = name;
+  a.click();
+}
+const stamp = () => new Date().toISOString().slice(0, 10);
+// Web Share API = iOS/macOS share sheet (AirDrop) or Android's (Quick Share). Needs https or localhost.
+$('shareJson').onclick = async () => {
+  const text = JSON.stringify(S, null, 2), base = `prediction-mile-${stamp()}`;
+  let files = [new File([text], base + '.json', { type: 'application/json' })];
+  // Android Chrome refuses .json shares; .txt goes through and imports the same
+  if (!navigator.canShare?.({ files })) files = [new File([text], base + '.txt', { type: 'text/plain' })];
+  if (!navigator.canShare?.({ files })) {
+    alert('Sharing is not available here (the page must be opened over https or on localhost). Downloading the backup instead.');
+    return download(base + '.json', text, 'application/json');
+  }
+  try { await navigator.share({ files, title: 'Prediction Mile backup' }); }
+  catch (err) { if (err.name !== 'AbortError') alert('Share failed: ' + err.message); }
+};
+$('dlJson').onclick = () => download(`prediction-mile-${stamp()}.json`, JSON.stringify(S, null, 2), 'application/json');
+$('dlCsv').onclick = () => {
+  const R = computeResults(), res = Object.fromEntries(R.rows.map(r => [r.id, r]));
+  const head = ['name', 'gender', 'wave', 'time_trial', 'predicted', 'card', 'actual', 'off_by_sec', 'prediction_rank', 'tt_overall_rank', 'tt_gender_rank', 'dq'];
+  const lines = S.runners.map(r => {
+    const x = res[r.id] || {}, f = S.finishes.find(f => f.runnerId === r.id);
+    return [r.name, r.gender, r.wave, r.tt ? 'yes' : 'no', fmt(r.pred), f?.place, fmt(x.time), x.diff, x.predRank, x.ttRank, x.gRank, f?.dq ? 'yes' : ''];
+  });
+  download(`prediction-mile-${stamp()}.csv`,
+    [head, ...lines].map(l => l.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n'), 'text/csv');
+};
+async function importFile(e, merge) {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  try {
+    const d = JSON.parse(await file.text());
+    if (!Array.isArray(d.runners) || !Array.isArray(d.finishes) || typeof d.offsets !== 'object') throw new Error('not a prediction-mile backup');
+    if (merge) {
+      // runners only; same id = same entry (file imported twice). Wave dropped: assign waves on the merged list.
+      const have = new Set(S.runners.map(r => r.id));
+      const add = d.runners.filter(r => r?.id && typeof r.name === 'string' && Number.isFinite(r.pred) && !have.has(r.id))
+        .map(({ wave, ...r }) => r);
+      if (!confirm(`Add ${add.length} runners from ${file.name}? (${d.runners.length - add.length} skipped as already here or invalid)`)) return;
+      S.runners.push(...add);
+    } else {
+      if (!confirm(`Replace current data with ${d.runners.length} runners / ${d.finishes.length} finishes from ${file.name}?`)) return;
+      S = { ...fresh(), ...d };
+    }
+    save();
+  } catch (err) { alert('Import failed: ' + err.message); }
+}
+$('importJson').onchange = e => importFile(e, false);
+$('mergeJson').onchange = e => importFile(e, true);
+$('reset').onclick = () => {
+  if (confirm('Delete ALL runners, times and results? Download a backup first if unsure.')) { S = fresh(); save(); }
+};
+
+// self-check (see console)
+console.assert(parseTime('5:03.2') === 303.2 && parseTime('59.5') === 59.5 && parseTime('x') === null && parseTime('') === null, 'parseTime');
+console.assert(fmt(59.96) === '1:00.0' && fmt(303.2) === '5:03.2' && fmt(-3) === '-0:03.0', 'fmt');
+console.assert(rank([{ t: 2 }, { t: 1 }, { t: 1 }], r => r.t, 'k').map(r => r.k).join() === '1,1,3', 'rank');
+{ const rs = [300, 420, 360, 330, 390].map(pred => ({ pred })); assignWaves(rs, 2, 'slow');
+  console.assert(rs.map(r => r.wave).join() === '2,1,1,2,1', 'assignWaves'); }
+
+showPage();
+render();
+</script>
+</body>
+</html>
