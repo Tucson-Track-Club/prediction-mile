@@ -138,7 +138,7 @@
   <div class="card">
     <h3>Import</h3>
     <p><label style="display: block">Replace everything with a JSON backup<br><input type="file" id="importJson" accept=".json,.txt,application/json,text/plain"></label></p>
-    <p><label style="display: block">Merge runners from a JSON backup (e.g. a second sign-up phone or laptop)<br><input type="file" id="mergeJson" accept=".json,.txt,application/json,text/plain"></label></p>
+    <p><label style="display: block">Merge runners and results from a backup (e.g. a second sign-up phone, or the timing device)<br><input type="file" id="mergeJson" accept=".json,.txt,application/json,text/plain"></label></p>
   </div>
   <div class="card">
     <h3>Danger zone</h3>
@@ -438,12 +438,37 @@ async function importFile(e, merge) {
     const d = JSON.parse(await file.text());
     if (!Array.isArray(d.runners) || !Array.isArray(d.finishes) || typeof d.offsets !== 'object') throw new Error('not a prediction-mile backup');
     if (merge) {
-      // runners only; same id = same entry (file imported twice). Wave dropped: assign waves on the merged list.
+      // same id = same entry (file imported twice), so existing runners and their finishes win.
+      const valid = d.runners.filter(r => r?.id && typeof r.name === 'string' && Number.isFinite(r.pred));
+      const fileRunner = id => valid.find(r => r.id === id);
       const have = new Set(S.runners.map(r => r.id));
-      const add = d.runners.filter(r => r?.id && typeof r.name === 'string' && Number.isFinite(r.pred) && !have.has(r.id))
-        .map(({ wave, ...r }) => r);
-      if (!confirm(`Add ${add.length} runners from ${file.name}? (${d.runners.length - add.length} skipped as already here or invalid)`)) return;
-      S.runners.push(...add);
+      const done = new Set(S.finishes.map(f => f.runnerId).filter(Boolean));
+      const addFinishes = d.finishes.filter(f => f?.runnerId && fileRunner(f.runnerId) && !done.has(f.runnerId)
+        && (f.clock == null || Number.isFinite(f.clock)));
+      const finished = new Set(addFinishes.map(f => f.runnerId));
+      // keep a runner's wave only if their finish comes along; others get waves assigned on the merged list
+      const addRunners = valid.filter(r => !have.has(r.id)).map(({ wave, ...r }) => finished.has(r.id) ? { ...r, wave } : r);
+      if (!confirm(`Add ${addRunners.length} runners and ${addFinishes.length} finishes from ${file.name}? ` +
+        `(${d.runners.length - addRunners.length} runners and ${d.finishes.length - addFinishes.length} finishes skipped: ` +
+        'already here, unassigned or invalid)')) return;
+      S.runners.push(...addRunners);
+      for (const [w, t] of Object.entries(d.offsets)) if (S.offsets[w] == null && Number.isFinite(t)) S.offsets[w] = t;
+      // card numbers clash -> renumber all imported cards after ours, in their original order
+      addFinishes.sort((a, b) => a.place - b.place);
+      const renumber = addFinishes.some(f => !Number.isInteger(f.place) || S.finishes.some(x => x.place === f.place));
+      for (const f of addFinishes) {
+        const fr = fileRunner(f.runnerId), r = byId(f.runnerId);
+        if (r.wave == null) r.wave = fr.wave;
+        // keep the net time from the file, re-based onto this device's wave start
+        const clock = f.clock == null ? null
+          : Math.round((f.clock - (d.offsets[fr.wave] || 0) + (S.offsets[r.wave] || 0)) * 10) / 10;
+        const place = renumber ? nextPlace() : f.place;
+        S.finishes.push({ place, clock, runnerId: f.runnerId, dq: !!f.dq });
+      }
+      if (addFinishes.length) {
+        S.waveCount = Math.max(S.waveCount, ...S.runners.map(r => r.wave || 1));
+        S.finishes.sort((a, b) => a.place - b.place);
+      }
     } else {
       if (!confirm(`Replace current data with ${d.runners.length} runners / ${d.finishes.length} finishes from ${file.name}?`)) return;
       S = { ...fresh(), ...d };
