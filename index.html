@@ -407,11 +407,13 @@ const stamp = () => new Date().toISOString().slice(0, 10);
 // Web Share API = iOS/macOS share sheet (AirDrop) or Android's (Quick Share). Needs https or localhost.
 $('shareJson').onclick = async () => {
   const text = JSON.stringify(S, null, 2), base = `prediction-mile-${stamp()}`;
-  let files = [new File([text], base + '.json', { type: 'application/json' })];
-  // Android Chrome refuses .json shares; .txt goes through and imports the same
-  if (!navigator.canShare?.({ files })) files = [new File([text], base + '.txt', { type: 'text/plain' })];
+  // Always .txt: Chrome/Samsung Internet pass canShare() for .json but then reject share() with
+  // "Permission denied" (not on their file-type allowlist), and a second share() needs a new tap.
+  const files = [new File([text], base + '.txt', { type: 'text/plain' })];
   if (!navigator.canShare?.({ files })) {
-    alert('Sharing is not available here (the page must be opened over https or on localhost). Downloading the backup instead.');
+    alert(window.isSecureContext !== false
+      ? "This browser can't share files (Firefox on Android can't; Chrome, Samsung Internet and Safari can). Downloading the backup instead. You can send it from your Downloads / Files app."
+      : 'Sharing needs the page opened over https. Downloading the backup instead.');
     return download(base + '.json', text, 'application/json');
   }
   try { await navigator.share({ files, title: 'Prediction Mile backup' }); }
